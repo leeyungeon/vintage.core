@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VINTAGECORE - 빈티지 셀렉트샵</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; background-color: #f4f1ea; color: #2b2927; line-height: 1.6; }
+    header { background: #1e1c1a; color: #f4f1ea; padding: 1.2rem 2rem; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { letter-spacing: 3px; font-size: 1.5rem; cursor: pointer; }
+    nav button { background: transparent; color: #f4f1ea; border: 1px solid #f4f1ea; padding: 0.4rem 0.9rem; margin-left: 0.5rem; cursor: pointer; border-radius: 3px; }
+    nav button:hover { background: #f4f1ea; color: #1e1c1a; }
+    .container { max-width: 1000px; margin: 2rem auto; padding: 0 1rem; }
+    .section { display: none; background: #fff; padding: 2rem; border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    .section.active { display: block; }
+    h2 { margin-bottom: 1.5rem; border-bottom: 2px solid #2b2927; padding-bottom: 0.5rem; }
+    .product-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.5rem; }
+    .product-card { border: 1px solid #e0dcd3; padding: 1rem; border-radius: 4px; text-align: center; background: #faf9f6; }
+    .product-img { width: 100%; height: 180px; background: #ddd5c7; display: flex; align-items: center; justify-content: center; margin-bottom: 1rem; color: #555; font-size: 0.9rem; }
+    .btn { background: #2b2927; color: #fff; border: none; padding: 0.6rem 1.2rem; cursor: pointer; border-radius: 3px; margin-top: 0.8rem; width: 100%; }
+    .btn:hover { background: #47433f; }
+    .btn-outline { background: transparent; color: #2b2927; border: 1px solid #2b2927; }
+    .form-group { margin-bottom: 1rem; }
+    .form-group label { display: block; margin-bottom: 0.3rem; font-weight: bold; }
+    .form-group input { width: 100%; padding: 0.6rem; border: 1px solid #ccc; border-radius: 3px; }
+    .cart-item { display: flex; justify-content: space-between; align-items: center; padding: 0.8rem 0; border-bottom: 1px solid #eee; }
+    .bank-box { background: #f4f1ea; border: 2px dashed #2b2927; padding: 1.5rem; margin: 1.5rem 0; text-align: center; }
+    .bank-number { font-size: 1.3rem; font-weight: bold; color: #8c3b2b; margin: 0.5rem 0; }
+    .user-badge { font-size: 0.9rem; margin-right: 1rem; color: #d4c5a9; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1 onclick="showSection('shop')">VINTAGECORE</h1>
+    <nav>
+      <span id="userStatus" class="user-badge"></span>
+      <button onclick="showSection('shop')">상품보기</button>
+      <button onclick="showSection('cart')">장바구니 (<span id="cartCount">0</span>)</button>
+      <button id="authBtn" onclick="showSection('signup')">회원가입</button>
+      <button id="logoutBtn" style="display:none;" onclick="logout()">로그아웃</button>
+    </nav>
+  </header>
+
+  <div class="container">
+    <!-- 1. 상품 목록 섹션 -->
+    <section id="shop" class="section active">
+      <h2>VINTAGECORE ARCHIVE</h2>
+      <div class="product-grid" id="productList"></div>
+    </section>
+
+    <!-- 2. 회원가입 섹션 -->
+    <section id="signup" class="section">
+      <h2>회원가입</h2>
+      <form id="signupForm">
+        <div class="form-group">
+          <label>이름</label>
+          <input type="text" id="userName" required placeholder="홍길동">
+        </div>
+        <div class="form-group">
+          <label>전화번호</label>
+          <input type="tel" id="userPhone" required placeholder="010-0000-0000">
+        </div>
+        <div class="form-group">
+          <label>집주소</label>
+          <input type="text" id="userAddress" required placeholder="시/구/동 상세주소 입력">
+        </div>
+        <div class="form-group">
+          <label>환불계좌 (은행명 및 계좌번호)</label>
+          <input type="text" id="userRefundAccount" required placeholder="예: 카카오뱅크 3333-00-0000000">
+        </div>
+        <button type="submit" class="btn">가입 완료</button>
+      </form>
+    </section>
+
+    <!-- 3. 장바구니 섹션 -->
+    <section id="cart" class="section">
+      <h2>장바구니</h2>
+      <div id="cartItems">장바구니가 비어 있습니다.</div>
+      <div style="text-align: right; margin-top: 1.5rem; font-size: 1.2rem; font-weight: bold;">
+        총 결제금액: <span id="cartTotal">0</span>원
+      </div>
+      <button class="btn" onclick="goToCheckout()">무통장입금 결제하기</button>
+    </section>
+
+    <!-- 4. 결제(무통장입금) 섹션 -->
+    <section id="checkout" class="section">
+      <h2>무통장입금 안내</h2>
+      <div id="orderSummary"></div>
+      <div class="bank-box">
+        <p>아래 계좌로 총 결제금액을 입금해 주세요.</p>
+        <div class="bank-number" id="shopAccountDisplay"></div>
+        <p id="shopHolderDisplay"></p>
+      </div>
+      <div class="form-group">
+        <label>입금자명</label>
+        <input type="text" id="depositorName" placeholder="입금하실 분의 성함을 입력하세요">
+      </div>
+      <button class="btn" onclick="completeOrder()">주문 및 입금 확인 요청</button>
+      <button class="btn btn-outline" onclick="showSection('cart')">장바구니로 돌아가기</button>
+    </section>
+  </div>
+
+  <script>
+    // ========================================================
+    // ★ 여기 아래에 본인의 은행, 계좌번호, 예금주를 입력하세요!
+    // ========================================================
+    const MY_BANK_INFO = {
+      bank: "하나은행",
+      accountNumber: "53491078666207",
+      holder: "이윤건"
+    };
+
+    // 샘플 빈티지 상품 데이터
+    const products = [
+      { id: 1, name: "90s 워시드 데님 자켓", price: 65000, size: "L" },
+      { id: 2, name: "빈티지 체크 플란넬 셔츠", price: 32000, size: "M" },
+      { id: 3, name: "레트로 나일론 윈드브레이커", price: 48000, size: "XL" },
+      { id: 4, name: "올드스쿨 그래픽 스웻셔츠", price: 39000, size: "Free" }
+    ];
+
+    let cart = JSON.parse(localStorage.getItem('vc_cart')) || [];
+    let currentUser = JSON.parse(localStorage.getItem('vc_user')) || null;
+
+    // 초기화
+    function init() {
+      renderProducts();
+      renderCart();
+      updateUserUI();
+      document.getElementById('shopAccountDisplay').innerText = `${MY_BANK_INFO.bank} ${MY_BANK_INFO.accountNumber}`;
+      document.getElementById('shopHolderDisplay').innerText = `예금주: ${MY_BANK_INFO.holder}`;
+    }
+
+    // 화면 전환
+    function showSection(id) {
+      document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    // 상품 목록 렌더링
+    function renderProducts() {
+      const list = document.getElementById('productList');
+      list.innerHTML = products.map(p => `
+        <div class="product-card">
+          <div class="product-img">VINTAGECORE<br>(${p.size})</div>
+          <h3>${p.name}</h3>
+          <p>${p.price.toLocaleString()}원</p>
+          <button class="btn" onclick="addToCart(${p.id})">장바구니 담기</button>
+        </div>
+      `).join('');
+    }
+
+    // 장바구니 추가
+    function addToCart(productId) {
+      const product = products.find(p => p.id === productId);
+      cart.push(product);
+      localStorage.setItem('vc_cart', JSON.stringify(cart));
+      renderCart();
+      alert(`${product.name}이(가) 장바구니에 담겼습니다.`);
+    }
+
+    // 장바구니 삭제
+    function removeFromCart(index) {
+      cart.splice(index, 1);
+      localStorage.setItem('vc_cart', JSON.stringify(cart));
+      renderCart();
+    }
+
+    // 장바구니 렌더링
+    function renderCart() {
+      document.getElementById('cartCount').innerText = cart.length;
+      const container = document.getElementById('cartItems');
+      if (cart.length === 0) {
+        container.innerHTML = '장바구니가 비어 있습니다.';
+        document.getElementById('cartTotal').innerText = '0';
+        return;
+      }
+      let total = 0;
+      container.innerHTML = cart.map((item, idx) => {
+        total += item.price;
+        return `
+          <div class="cart-item">
+            <span>${item.name} (${item.size}) - ${item.price.toLocaleString()}원</span>
+            <button onclick="removeFromCart(${idx})" style="padding:0.2rem 0.5rem; cursor:pointer;">삭제</button>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('cartTotal').innerText = total.toLocaleString();
+    }
+
+    // 회원가입 처리
+    document.getElementById('signupForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      currentUser = {
+        name: document.getElementById('userName').value,
+        phone: document.getElementById('userPhone').value,
+        address: document.getElementById('userAddress').value,
+        refundAccount: document.getElementById('userRefundAccount').value
+      };
+      localStorage.setItem('vc_user', JSON.stringify(currentUser));
+      alert('회원가입이 완료되었습니다!');
+      updateUserUI();
+      showSection('shop');
+    });
+
+    function updateUserUI() {
+      const status = document.getElementById('userStatus');
+      const authBtn = document.getElementById('authBtn');
+      const logoutBtn = document.getElementById('logoutBtn');
+      if (currentUser) {
+        status.innerText = `${currentUser.name}님`;
+        authBtn.style.display = 'none';
+        logoutBtn.style.display = 'inline-block';
+      } else {
+        status.innerText = '';
+        authBtn.style.display = 'inline-block';
+        logoutBtn.style.display = 'none';
+      }
+    }
+
+    function logout() {
+      currentUser = null;
+      localStorage.removeItem('vc_user');
+      updateUserUI();
+      showSection('shop');
+    }
+
+    // 결제 화면 이동
+    function goToCheckout() {
+      if (cart.length === 0) {
+        alert('장바구니에 상품이 없습니다.');
+        return;
+      }
+      if (!currentUser) {
+        alert('결제를 진행하려면 먼저 회원가입을 해주세요.');
+        showSection('signup');
+        return;
+      }
+      const total = cart.reduce((sum, item) => sum + item.price, 0);
+      document.getElementById('orderSummary').innerHTML = `
+        <p><strong>주문자:</strong> ${currentUser.name} (${currentUser.phone})</p>
+        <p><strong>배송지:</strong> ${currentUser.address}</p>
+        <p><strong>환불계좌:</strong> ${currentUser.refundAccount}</p>
+        <p><strong>결제금액:</strong> ${total.toLocaleString()}원</p>
+      `;
+      document.getElementById('depositorName').value = currentUser.name;
+      showSection('checkout');
+    }
+
+    // 주문 완료
+    function completeOrder() {
+      const depositor = document.getElementById('depositorName').value;
+      if (!depositor) {
+        alert('입금자명을 입력해 주세요.');
+        return;
+      }
+      alert(`${depositor}님, 주문이 접수되었습니다!\n안내된 계좌로 입금해 주시면 확인 후 발송됩니다.`);
+      cart = [];
+      localStorage.removeItem('vc_cart');
+      renderCart();
+      showSection('shop');
+    }
+
+    init();
+  </script>
+</body>
+</html>
